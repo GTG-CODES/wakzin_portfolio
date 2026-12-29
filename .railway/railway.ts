@@ -20,8 +20,7 @@ export default defineRailway(() => {
 
   const web = service("wakzin-portfolio", {
     source: github("GTG-CODES/wakzin_portfolio", { branch: "main" }),
-    build:
-      "npm ci --include=dev --include=optional --no-audit --no-fund && npm run build",
+    build: "npm run build",
     start: "node scripts/railway-start.mjs",
     healthcheck: "/api/projects",
     healthcheckTimeout: 120,
