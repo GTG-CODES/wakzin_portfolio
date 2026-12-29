@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `videos` text DEFAULT '[]' NOT NULL;

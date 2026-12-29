@@ -1,0 +1,10 @@
+'use client';
+import {useState} from 'react';
+import {Play,ExternalLink,Film} from 'lucide-react';
+import type {ProjectVideo,Project} from '../../lib/types';
+import {videoEmbed,directVideo,projectVideos} from '../../lib/video';
+export function VideoPlayer({video,poster}:{video:ProjectVideo;poster?:string}){
+ const [started,setStarted]=useState(false);const embed=videoEmbed(video.url);
+ return <div className="video-player"><div className="video-frame">{embed?(started?<iframe src={embed} title={video.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen loading="lazy"/>:<button type="button" className="video-poster" onClick={()=>setStarted(true)} aria-label={'Load '+video.title}>{poster&&<img src={poster} alt="" loading="lazy"/>}<span className="video-play"><Play size={26} fill="currentColor"/></span><span className="video-poster-label">Play walkthrough</span></button>):directVideo(video.url)?<video controls playsInline preload="metadata" poster={poster} src={video.url} aria-label={video.title}>Your browser cannot play this video. <a href={video.url}>Open the video</a>.</video>:<a className="video-external" href={video.url} target="_blank" rel="noreferrer"><Film size={34}/><span>Watch project video<ExternalLink size={16}/></span></a>}</div><h3>{video.title}</h3></div>
+}
+export function VideoShowcase({projects}:{projects:Project[]}){const items=projects.flatMap(p=>projectVideos(p).map(v=>({project:p,video:v}))).slice(0,6);if(!items.length)return null;return <section className="showcase-section shell" id="videos"><div className="section-top"><div><div className="eyebrow">STEP INSIDE THE WORK</div><h2>Better seen <span className="soft-text">in motion.</span></h2></div><p>Walkthroughs, interactions, and<br className="desktop-break"/> worlds from inside the headset.</p></div><div className="showcase-grid">{items.map(({project:p,video:v})=><article className="showcase-item" key={p.id+v.id}><VideoPlayer video={v} poster={p.cover}/><a className="video-project-link" href={'/work/'+p.slug}>{p.title}<ExternalLink size={13}/></a></article>)}</div></section>}
