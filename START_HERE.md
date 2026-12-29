@@ -1,7 +1,7 @@
 # Gani Wakzin XR Portfolio — version 3, full source with admin
 
 This is the source for your latest published portfolio:
-https://gani-wakzin-xr.effervescentapricot8.chatgpt.site/
+https://wakzin.up.railway.app/
 
 Version: 3 (the dark/green redesign with Three.js 3D studies)
 Commit: b7ec6d787250b8da6a138351ecca821487d66365

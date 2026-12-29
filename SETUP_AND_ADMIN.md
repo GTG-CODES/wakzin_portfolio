@@ -63,7 +63,7 @@ but it does not provide the portable mock sign-in flow.
 ## 5. Admin dashboard on your current published portfolio
 
 Open:
-https://gani-wakzin-xr.effervescentapricot8.chatgpt.site/admin
+https://wakzin.up.railway.app/admin
 
 Sign in with the portfolio owner's ChatGPT account. The backend checks the
 verified identity against the ADMIN_EMAIL setting supplied by the hosting

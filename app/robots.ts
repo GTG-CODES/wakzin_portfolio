@@ -1,1 +1,1 @@
-export default function robots(){return {rules:{userAgent:'*',allow:'/',disallow:['/admin','/api/']},sitemap:'https://gani-wakzin-xr.effervescentapricot8.chatgpt.site/sitemap.xml'}}
+export default function robots(){return {rules:{userAgent:'*',allow:'/',disallow:['/admin','/api/']},sitemap:'https://wakzin.up.railway.app/sitemap.xml'}}
