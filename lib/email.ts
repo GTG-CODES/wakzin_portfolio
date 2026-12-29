@@ -3,8 +3,12 @@ import type { OtpPurpose } from "./owner-auth";
 
 export type DeliveryResult = { ok: true } | { ok: false; error: string };
 
-const NOT_CONFIGURED =
+export const EMAIL_NOT_CONFIGURED =
   "Email delivery is not configured yet. An admin needs to add a RESEND_API_KEY variable in Railway, then try again.";
+
+export function otpEmailConfigured(): boolean {
+  return Boolean(env.RESEND_API_KEY?.trim());
+}
 
 export async function sendOtpEmail({
   to,
@@ -16,7 +20,7 @@ export async function sendOtpEmail({
   purpose: OtpPurpose;
 }): Promise<DeliveryResult> {
   const apiKey = env.RESEND_API_KEY?.trim();
-  if (!apiKey) return { ok: false, error: NOT_CONFIGURED };
+  if (!apiKey) return { ok: false, error: EMAIL_NOT_CONFIGURED };
 
   const from =
     env.EMAIL_FROM?.trim() || "Wakzin Portfolio <onboarding@resend.dev>";

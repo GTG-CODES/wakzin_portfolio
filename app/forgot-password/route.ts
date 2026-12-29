@@ -5,7 +5,11 @@ import {
   sameOriginRequest,
 } from "../chatgpt-auth";
 import { authPage, authResponse, escapeHtml } from "../auth-ui";
-import { sendOtpEmail } from "../../lib/email";
+import {
+  EMAIL_NOT_CONFIGURED,
+  otpEmailConfigured,
+  sendOtpEmail,
+} from "../../lib/email";
 import {
   createOtp,
   discardOtp,
@@ -53,6 +57,9 @@ export async function POST(request: Request) {
 }
 
 async function sendCode(returnTo: string): Promise<Response> {
+  if (!otpEmailConfigured()) {
+    return authResponse(renderStep1(returnTo, EMAIL_NOT_CONFIGURED), 503);
+  }
   let otp: Awaited<ReturnType<typeof createOtp>>;
   try {
     otp = await createOtp("password_reset");

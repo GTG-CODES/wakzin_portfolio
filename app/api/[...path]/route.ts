@@ -6,7 +6,7 @@ import {projects,siteSettings,messages,media} from '../../../db/schema';
 import {adminUser,sameOrigin,getProjects,getProfile,ensureContent} from '../../../lib/server';
 import {ownerSessionCookie,isSecureRequest,createOwnerSession} from '../../chatgpt-auth';
 import {createOtp,verifyOtp,discardOtp,updateOwnerPassword,maskEmail,OtpError} from '../../../lib/owner-auth';
-import {sendOtpEmail} from '../../../lib/email';
+import {sendOtpEmail,otpEmailConfigured,EMAIL_NOT_CONFIGURED} from '../../../lib/email';
 export const dynamic='force-dynamic';
 const json=(data:unknown,status=200,headers:Record<string,string>={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const url=z.string().max(2000).refine(v=>!v||/^https?:\/\//i.test(v)||/^\/(images|api\/media)\/[a-zA-Z0-9._/-]+$/.test(v),'Use an https URL or uploaded file');
@@ -42,6 +42,7 @@ async function mutate(request:Request){try{
  if(path[0]==='auth'&&path[1]==='password'){
   if(request.method!=='POST')return json({error:'Not found'},404);
   if(path[2]==='send'){
+   if(!otpEmailConfigured())return json({error:EMAIL_NOT_CONFIGURED},503);
    try{
     const otp=await createOtp('password_change');
     const delivery=await sendOtpEmail({to:otp.email,code:otp.code,purpose:'password_change'});
