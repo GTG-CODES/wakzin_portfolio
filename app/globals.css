@@ -32,3 +32,14 @@ input,select,textarea,.contact-form input,.contact-form select,.contact-form tex
 @media(prefers-reduced-motion:reduce){.hero-depth-scene{transform:none!important}.hero-scene-stage{cursor:default}.hero-depth-scene .headset-art,.depth-cube{animation:none!important}}
 .hero-depth-scene .floating-tag{z-index:5}.hero-depth-scene .headset-art{z-index:0}
 .hero-depth-scene .tag-unity{bottom:0}
+
+/* Dashboard password & security */
+.security-panel .security-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.security-panel .security-row strong{display:block;font-size:13px;color:#d0e1d4;font-weight:500}
+.security-panel .security-row p{font-size:12px;line-height:1.7;color:#7d9684;margin-top:6px;max-width:470px}
+.security-panel .btn{min-height:40px;font-size:12px;padding:10px 16px;flex-shrink:0}
+.security-form{display:flex;flex-direction:column;gap:16px;max-width:560px;margin-top:4px}
+.security-form .field-row{margin-bottom:0}
+.security-actions{display:flex;gap:10px;flex-wrap:wrap}
+.security-error{display:flex;align-items:flex-start;gap:8px;background:#3b2622;border:1px solid #7d4f45;color:#ffcdc0;padding:10px 12px;border-radius:5px;font-size:12px;line-height:1.6;margin-top:16px}
+.security-error svg{flex-shrink:0;margin-top:2px}

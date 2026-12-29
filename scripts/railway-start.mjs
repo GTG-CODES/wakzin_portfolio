@@ -24,7 +24,7 @@ mkdirSync(persistDir, { recursive: true });
 
 // wrangler dev exposes worker vars from .dev.vars; Railway supplies them as
 // service variables, so materialise the ones the app needs.
-const workerVars = ["ADMIN_EMAIL", "ADMIN_PASSWORD"];
+const workerVars = ["ADMIN_EMAIL", "ADMIN_PASSWORD", "RESEND_API_KEY", "EMAIL_FROM"];
 const devVars = workerVars
   .filter((key) => process.env[key])
   .map((key) => `${key}=${JSON.stringify(process.env[key])}`);
@@ -94,6 +94,15 @@ const migrations = [
     applied() {
       const rows = queryRows("PRAGMA table_info(projects)");
       return Array.isArray(rows) && rows.some((row) => row.name === "videos");
+    },
+  },
+  {
+    file: "drizzle/0002_admin_auth.sql",
+    applied() {
+      const rows = queryRows(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('admin_credentials','admin_otps')",
+      );
+      return Array.isArray(rows) && rows.length === 2;
     },
   },
 ];

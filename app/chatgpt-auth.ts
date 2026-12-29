@@ -1,6 +1,12 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "cloudflare:workers";
+import {
+  ensureOwnerCredentials,
+  verifyOwnerPassword,
+} from "../lib/owner-auth";
+
+export { verifyOwnerPassword };
 
 export type ChatGPTUser = {
   userId: string;
@@ -79,20 +85,6 @@ export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
     email: session.email,
     fullName: session.name || null,
   };
-}
-
-export async function verifyOwnerPassword(candidate: string): Promise<boolean> {
-  const expected = env.ADMIN_PASSWORD;
-  if (!expected) return false;
-  const encoder = new TextEncoder();
-  const [candidateHash, expectedHash] = await Promise.all([
-    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
-    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
-  ]);
-  return timingSafeEqual(
-    new Uint8Array(candidateHash),
-    new Uint8Array(expectedHash),
-  );
 }
 
 export async function createOwnerSession(name: string): Promise<string> {
@@ -183,23 +175,14 @@ async function verifyOwnerSession(token: string): Promise<OwnerSession | null> {
 }
 
 async function sessionKey(): Promise<CryptoKey> {
-  const secret = `wakzin-owner-session:${env.ADMIN_PASSWORD ?? ""}`;
+  const { sessionSecret } = await ensureOwnerCredentials();
   return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
+    new TextEncoder().encode(`wakzin-owner-session:${sessionSecret}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
   );
-}
-
-function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let index = 0; index < a.length; index += 1) {
-    diff |= a[index] ^ b[index];
-  }
-  return diff === 0;
 }
 
 function readCookie(cookieHeader: string | null, name: string): string | null {

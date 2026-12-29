@@ -4,8 +4,11 @@ import {z} from 'zod';
 import {getDb} from '../../../db';
 import {projects,siteSettings,messages,media} from '../../../db/schema';
 import {adminUser,sameOrigin,getProjects,getProfile,ensureContent} from '../../../lib/server';
+import {ownerSessionCookie,isSecureRequest,createOwnerSession} from '../../chatgpt-auth';
+import {createOtp,verifyOtp,discardOtp,updateOwnerPassword,maskEmail,OtpError} from '../../../lib/owner-auth';
+import {sendOtpEmail} from '../../../lib/email';
 export const dynamic='force-dynamic';
-const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const json=(data:unknown,status=200,headers:Record<string,string>={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const url=z.string().max(2000).refine(v=>!v||/^https?:\/\//i.test(v)||/^\/(images|api\/media)\/[a-zA-Z0-9._/-]+$/.test(v),'Use an https URL or uploaded file');
 const projectSchema=z.object({id:z.string().max(100).optional(),slug:z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),title:z.string().min(2).max(120),category:z.enum(['VR experiences','Simulations','3D & environments']),summary:z.string().min(5).max(240),description:z.string().max(12000),challenge:z.string().max(12000),solution:z.string().max(12000),outcome:z.string().max(12000),role:z.string().max(240),stack:z.string().max(500),cover:url,gallery:z.string().max(12000).refine(v=>{try{const a=JSON.parse(v);return Array.isArray(a)&&a.length<=20&&a.every(x=>url.safeParse(x).success);}catch{return false;}}),video:url,videos:z.string().max(18000).default('[]').refine(v=>{try{const a=JSON.parse(v);return Array.isArray(a)&&a.length<=6&&a.every(x=>typeof x.id==='string'&&x.id.length<=100&&typeof x.title==='string'&&x.title.length<=120&&url.safeParse(x.url).success&&x.url.length>0);}catch{return false;}},'Add up to six videos with valid titles and URLs'),link:url,status:z.enum(['In development','Delivered','Completed','Concept']),year:z.string().regex(/^20\d{2}$/),featured:z.number().int().min(0).max(1),position:z.number().int().min(0).max(999),published:z.number().int().min(0).max(1),concept:z.number().int().min(0).max(1)});
 const profileSchema=z.object({name:z.string().min(2).max(80),headline:z.string().min(2).max(120),intro:z.string().min(10).max(1000),about:z.string().min(10).max(6000),email:z.string().email(),linkedin:url,github:url,resume:url,portrait:url,location:z.string().min(2).max(100),availability:z.boolean()});
@@ -36,6 +39,32 @@ async function mutate(request:Request){try{
  }
  const user=await adminUser();if(!user)return json({error:'Owner sign-in required'},401);
  await ensureContent();
+ if(path[0]==='auth'&&path[1]==='password'){
+  if(request.method!=='POST')return json({error:'Not found'},404);
+  if(path[2]==='send'){
+   try{
+    const otp=await createOtp('password_change');
+    const delivery=await sendOtpEmail({to:otp.email,code:otp.code,purpose:'password_change'});
+    if(!delivery.ok){await discardOtp(otp.id).catch(()=>undefined);return json({error:delivery.error},503);}
+    return json({success:true,requestId:otp.id,email:maskEmail(otp.email),expiresInMinutes:otp.expiresInMinutes});
+   }catch(error){
+    if(error instanceof OtpError)return json({error:error.message},error.status);
+    console.error('Password change send',error);
+    return json({error:'Unable to send a verification code right now.'},500);
+   }
+  }
+  if(path[2]==='verify'){
+   const schema=z.object({requestId:z.string().min(8).max(100),code:z.string().regex(/^\d{6}$/),password:z.string().min(8).max(200)});
+   const parsed=schema.safeParse(await body(request).catch(()=>null));
+   if(!parsed.success)return json({error:'Enter the 6-digit code and a new password of at least 8 characters.'},400);
+   const valid=await verifyOtp(parsed.data.requestId,parsed.data.code,'password_change');
+   if(!valid)return json({error:'That code is incorrect or has expired. Request a new code and try again.'},400);
+   await updateOwnerPassword(parsed.data.password);
+   const token=await createOwnerSession(user.displayName||'Gani Wakzin');
+   return json({success:true},200,{'Set-Cookie':ownerSessionCookie(token,isSecureRequest(request))});
+  }
+  return json({error:'Not found'},404);
+ }
  if(path[0]==='projects'){
   if(request.method==='DELETE'){if(!path[1])return json({error:'Project ID required'},400);await db.delete(projects).where(eq(projects.id,path[1]));return json({success:true});}
   const parsed=projectSchema.safeParse(await body(request));if(!parsed.success)return json({error:parsed.error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ')},400);

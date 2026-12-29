@@ -27,6 +27,7 @@ migration once, in this order, from the project root:
 ```sh
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_eminent_freak.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_slim_gorgon.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_admin_auth.sql
 ```
 
 These commands update only the local database. Do not replay them against an
@@ -65,9 +66,17 @@ but it does not provide the portable mock sign-in flow.
 Open:
 https://wakzin.up.railway.app/admin
 
-Sign in with the portfolio owner's ChatGPT account. The backend checks the
-verified identity against the ADMIN_EMAIL setting supplied by the hosting
-platform. There is no shared admin password in the source.
+On Railway, sign in with the owner password on the sign-in page. The owner
+email is ADMIN_EMAIL and the sign-in password is seeded from ADMIN_PASSWORD;
+after the first boot the password is stored hashed in the database. Use
+"Forgot password?" on the sign-in page to receive a 6-digit verification code
+by email and set a new password. Changing ADMIN_PASSWORD on the host also
+resets the stored password on the next start.
+
+Verification emails are sent through Resend. Set RESEND_API_KEY on the host to
+enable them; EMAIL_FROM is optional and defaults to
+onboarding@resend.dev (Resend's test sender, which can deliver to the Resend
+account owner's address).
 
 Dashboard sections:
 
@@ -77,7 +86,7 @@ Dashboard sections:
 | Videos & CV | Project videos, supported video links and your PDF CV |
 | Media library | Upload and reuse images, videos and PDFs |
 | Enquiry inbox | Read contact enquiries and mark them read |
-| Profile & settings | Name, professional title, introduction, About text, location, availability, email, social links, portrait and CV |
+| Profile & settings | Name, professional title, introduction, About text, location, availability, email, social links, portrait, CV and the owner password (verified by an emailed 6-digit code) |
 
 Click Save profile for profile edits. For an already published project, click
 Save & publish changes. Draft projects can be saved without being made public.
@@ -110,7 +119,10 @@ The current backend expects these Cloudflare/runtime bindings:
 | --- | --- |
 | DB | Cloudflare D1 database |
 | BUCKET | Cloudflare R2 uploaded media |
-| ADMIN_EMAIL | Owner email authorized to use the dashboard |
+| ADMIN_EMAIL | Owner email authorized to use the dashboard and receive verification codes |
+| ADMIN_PASSWORD | Seeds the owner password; rotating it on the host resets the stored password |
+| RESEND_API_KEY | Resend API key used to send password verification codes |
+| EMAIL_FROM | Optional sender for verification emails (defaults to onboarding@resend.dev) |
 
 On current Sites hosting, ChatGPT sign-in and trusted identity headers are
 provided by the platform. On another host, use an authentication integration

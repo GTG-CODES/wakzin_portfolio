@@ -29,6 +29,8 @@ export default defineRailway(() => {
     env: {
       ADMIN_EMAIL: preserve(),
       ADMIN_PASSWORD: preserve(),
+      RESEND_API_KEY: preserve(),
+      EMAIL_FROM: preserve(),
     },
   });
 
